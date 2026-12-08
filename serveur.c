@@ -99,76 +99,78 @@ int main(void) {
     }
 
     printf("\nServeur en écoute sur le port 5000\n");
-    printf("\nEn attente d'un client...\n");
+    
 
     // accept()
-    longueurAdresse = sizeof(adresseClient);
-    descripteurSocketDialogue = accept(descripteurSocket, (struct  sockaddr *)&adresseClient, &longueurAdresse);
-
-    if (descripteurSocketDialogue < 0)
+    while (1) // boucle pour rendre le serveur permanent
     {
-        perror("le serveur n'a pas accepté la connexion du client");
-        close(descripteurSocket);
-        exit(EXIT_FAILURE);
-    }
+        printf("\nEn attente d'un client...\n");
+        printf("\nQuitter (CTRL + c)\n");
 
-    // recv
-    nbOctetsRecus = recv(descripteurSocketDialogue, messageRecu, sizeof(messageRecu)-1, 0);
+        longueurAdresse = sizeof(adresseClient);
+        descripteurSocketDialogue = accept(descripteurSocket, (struct  sockaddr *)&adresseClient, &longueurAdresse);
 
-    if (nbOctetsRecus < 0)
-    {
-        perror("Erreur de réception");
-        close(descripteurSocketDialogue);
-        close(descripteurSocket);
-        exit(EXIT_FAILURE);
-    }
-    
-    if (nbOctetsRecus == 0)
-    {
+        if (descripteurSocketDialogue < 0)
+        {
+            perror("le serveur n'a pas accepté la connexion du client");
+            continue;   
+        }
+
+        // recv
+        nbOctetsRecus = recv(descripteurSocketDialogue, messageRecu, sizeof(messageRecu)-1, 0);
+
+        if (nbOctetsRecus < 0)
+        {
+            perror("Erreur de réception");
+            close(descripteurSocketDialogue);
+            continue;
+        }
+        
+        else if (nbOctetsRecus == 0)
+        {
+            printf("Envoie terminé");
+            close(descripteurSocketDialogue);
+            continue;
+        }
+
+        else {
+            messageRecu[nbOctetsRecus] = '\0';
+            printf("\nMessage reçu : %s \nnombres d'octets : %zd\n", messageRecu, nbOctetsRecus);
+        }
+        
+        // reponses
+        if (strcmp(messageRecu, "heure") == 0)
+        {
+            lire_heure(messageEnvoye);
+        }
+
+        else if (strcmp(messageRecu, "date") == 0)
+        {
+            lire_date(messageEnvoye);
+        }
+
+        else {
+            strcpy(messageEnvoye, "demande inconnue");
+        }
+
+        printf("\nRéponse : %s\n", messageEnvoye);
+
+        // send()
+        nbOctetsEnvoyes = send(descripteurSocketDialogue, messageEnvoye, strlen(messageEnvoye) + 1, MSG_NOSIGNAL);
+
+        if (nbOctetsEnvoyes < 0)
+        {
+            perror("erreur d'envoie");
+            close(descripteurSocketDialogue);
+            continue;
+        }
+        
+        printf("\nMessage envoyé : %s \nnombres d'octets : %zd\n", messageEnvoye, nbOctetsEnvoyes);
         printf("Envoie terminé");
         close(descripteurSocketDialogue);
-        close(descripteurSocket);
-        exit(EXIT_SUCCESS);
+
     }
 
-    else {
-        messageRecu[nbOctetsRecus] = '\0';
-        printf("\nMessage reçu : %s \nnombres d'octets : %zd\n", messageRecu, nbOctetsRecus);
-    }
-    
-    // reponses
-    if (strcmp(messageRecu, "heure") == 0)
-    {
-        lire_heure(messageEnvoye);
-    }
-
-    else if (strcmp(messageRecu, "date") == 0)
-    {
-        lire_date(messageEnvoye);
-    }
-
-    else {
-        strcpy(messageEnvoye, "demande inconnue");
-    }
-
-    printf("\nRéponse : %s\n", messageEnvoye);
-
-    // send()
-    nbOctetsEnvoyes = send(descripteurSocketDialogue, messageEnvoye, strlen(messageEnvoye) + 1, MSG_NOSIGNAL);
-
-    if (nbOctetsEnvoyes < 0)
-    {
-        perror("erreur d'envoie");
-        close(descripteurSocketDialogue);
-        close(descripteurSocket);
-        exit(EXIT_FAILURE);
-    }
-    
-    printf("\nMessage envoyé : %s \nnombres d'octets : %zd\n", messageEnvoye, nbOctetsEnvoyes);
-    printf("Envoie terminé");
-    close(descripteurSocketDialogue);
     close(descripteurSocket);
-    exit(EXIT_SUCCESS);
-    
-
+    return EXIT_SUCCESS;
 }
