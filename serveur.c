@@ -153,4 +153,22 @@ int main(void) {
 
     printf("\nRéponse : %s\n", messageEnvoye);
 
+    // send()
+    nbOctetsEnvoyes = send(descripteurSocketDialogue, messageEnvoye, strlen(messageEnvoye) + 1, MSG_NOSIGNAL);
+
+    if (nbOctetsEnvoyes < 0)
+    {
+        perror("erreur d'envoie");
+        close(descripteurSocketDialogue);
+        close(descripteurSocket);
+        exit(EXIT_FAILURE);
+    }
+    
+    printf("\nMessage envoyé : %s \nnombres d'octets : %zd\n", messageEnvoye, nbOctetsEnvoyes);
+    printf("Envoie terminé");
+    close(descripteurSocketDialogue);
+    close(descripteurSocket);
+    exit(EXIT_SUCCESS);
+    
+
 }
